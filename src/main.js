@@ -4,6 +4,7 @@ import { BlockWorld } from "./world.js";
 import { PlayerPhysics } from "./physics.js";
 import { Inventory, RECIPES } from "./inventory.js";
 import { MobSystem } from "./entities.js";
+import { RedstoneSystem } from "./redstone.js";
 
 const $=id=>document.getElementById(id);
 const canvas=$("game");
@@ -31,7 +32,7 @@ const world=new BlockWorld({THREE,scene,atlas,seed,radius:2});
 world.opaqueMaterial.side=THREE.DoubleSide;
 const inventory=new Inventory();
 let health=20,hunger=20,dayTicks=0,dayNumber=1,level=0;
-let physics,mobs;
+let physics,mobs,redstone;
 let started=false,locked=false,inventoryOpen=false,gameOver=false;
 let miningHeld=false,miningProgress=0,miningKey=null,lastAttack=0;
 let currentBlock=null,currentMob=null,currentHit=null;
@@ -123,6 +124,7 @@ function createMobs() {
   mobs.spawnInitial(physics);
 }
 world.loadAround(0,0);
+redstone=new RedstoneSystem(world);
 createPlayer();
 createMobs();
 
@@ -255,6 +257,7 @@ function returnToTitle() {
 function resetWorld(newSeed) {
   seed=Number(newSeed)||Math.floor(Math.random()*999999999);
   world.reset(seed);
+  redstone=new RedstoneSystem(world);
   inventory.reset();
   health=20;hunger=20;dayTicks=0;dayNumber=1;level=0;
   createPlayer();createMobs();
@@ -290,6 +293,7 @@ $("gameOverTitle").addEventListener("click",returnToTitle);
 
 document.addEventListener("pointerlockchange",()=>{
   locked=document.pointerLockElement===canvas;
+  if (!locked) { miningHeld=false;miningProgress=0;miningKey=null; }
   if (!locked&&started&&!inventoryOpen&&!gameOver) $("pauseScreen").classList.remove("hidden");
   if (locked) $("pauseScreen").classList.add("hidden");
 });
@@ -362,6 +366,7 @@ function breakCurrentBlock() {
   const def=getBlock(block.id),tool=selectedTool();
   const canHarvest=!def.tool||(tool?.tool===def.tool&&(tool?.tier??-1)>=(def.tier||0));
   if (world.setBlock(block.x,block.y,block.z,null)) {
+    redstone.recalculate();
     if (canHarvest&&def.drop) {
       const left=inventory.add(def.drop,1);
       if (left) showToast("Inventory full");
@@ -384,6 +389,13 @@ function tryAttackMob() {
   return true;
 }
 function placeOrEat() {
+  if (currentBlock&&(currentBlock.id==="lever"||currentBlock.id==="lever_on")) {
+    const next=currentBlock.id==="lever"?"lever_on":"lever";
+    world.setBlock(currentBlock.x,currentBlock.y,currentBlock.z,next);
+    redstone.recalculate();
+    showToast(next==="lever_on"?"Lever switched on":"Lever switched off");
+    return;
+  }
   const stack=inventory.getSelected();
   if (!stack) return;
   const item=getItem(stack.id);
@@ -402,6 +414,7 @@ function placeOrEat() {
   const z=currentBlock.z+Math.round(normal.z);
   if (def.solid&&physics.collidesAt(x,y,z)) { showToast("Can't place a block inside yourself");return; }
   if (world.setBlock(x,y,z,stack.id)) {
+    redstone.recalculate();
     inventory.consumeSelected(1);renderHotbar();showToast(def.name+" placed");
   }
 }
@@ -479,7 +492,7 @@ function simulationTick() {
     if (hunger>=18&&health<20&&tickCounter%80===0) health=Math.min(20,health+1);
     if (hunger===0&&health>1&&tickCounter%80===0) health--;
   }
-  if (tickCounter%10===0) updateStatus();
+  if (tickCounter%10===0) { updateStatus(); redstone.recalculate(); }
   const time=dayTicks/24000;
   const isNight=time>.54&&time<.96;
   mobs.tick(1/20,physics,isNight);
