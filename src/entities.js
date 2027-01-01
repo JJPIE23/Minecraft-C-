@@ -99,7 +99,8 @@ export class MobSystem {
       if (!id && ground>8) candidates.push([x,z]);
     }
     for (let i=0;i<Math.min(5,candidates.length);i++) {
-      const [x,z]=candidates[Math.floor(Math.random()*candidates.length)];
+      const choice=Math.floor(Math.random()*candidates.length);
+      const [x,z]=candidates.splice(choice,1)[0];
       this.createMob(Math.random()>.5?"pig":"sheep",x,z);
     }
   }
