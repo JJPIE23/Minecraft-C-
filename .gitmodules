@@ -1,0 +1,3 @@
+[submodule "vendor/Cuberite"]
+	path = vendor/Cuberite
+	url = https://github.com/cuberite/cuberite.git
