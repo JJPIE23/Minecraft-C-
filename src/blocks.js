@@ -16,7 +16,7 @@ const TILE_COLORS = {
   tuff:"#777c73", calcite:"#d8d9d1", mud:"#55483d", rooted_dirt:"#76533c",
   pumpkin:"#d77c25", melon:"#659342", cactus:"#4e8540", snow_grass:"#e8eceb",
   red_mushroom:"#b94c45", brown_mushroom:"#8b6542", torch:"#e7a742",
-  berry:"#9e3447", dripstone_tip:"#9d735b", amethyst_block:"#8060a8"
+  berry:"#9e3447", dripstone_tip:"#9d735b", amethyst_block:"#8060a8", sculk:"#174c50", sculk_sensor:"#2c7274", sculk_shrieker:"#263d49"
 };
 
 const TILE_NAMES = Object.keys(TILE_COLORS);
@@ -178,6 +178,9 @@ export const BLOCKS = {
   glow_berries: { id:"glow_berries", name:"Glow Berries", hardness:0.1, tool:null, solid:false, occludes:false, top:"berry", side:"berry", bottom:"berry", drop:"glow_berries", shape:"cross", emissive:0xffad49 },
   torch: { id:"torch", name:"Torch", hardness:0, tool:null, solid:false, occludes:false, top:"torch", side:"torch", bottom:"torch", drop:"torch", shape:"cross", emissive:0xffbd60 },
   pointed_dripstone: { id:"pointed_dripstone", name:"Pointed Dripstone", hardness:1.5, tool:"pickaxe", solid:false, occludes:false, top:"dripstone_tip", side:"dripstone_tip", bottom:"dripstone_tip", drop:"pointed_dripstone", shape:"cross" },
+  sculk: { id:"sculk", name:"Sculk", hardness:0.2, tool:"hoe", solid:true, occludes:true, top:"sculk", side:"sculk", bottom:"sculk", drop:"sculk" },
+  sculk_sensor: { id:"sculk_sensor", name:"Sculk Sensor", hardness:1.5, tool:"hoe", solid:true, occludes:true, top:"sculk_sensor", side:"sculk_sensor", bottom:"sculk", drop:"sculk_sensor" },
+  sculk_shrieker: { id:"sculk_shrieker", name:"Sculk Shrieker", hardness:3, tool:"hoe", solid:true, occludes:true, top:"sculk_shrieker", side:"sculk_shrieker", bottom:"sculk", drop:"sculk_shrieker" },
   grass_plant: { id:"grass_plant", name:"Grass", hardness:0, tool:null, solid:false, occludes:false, top:"grass_top", side:"grass_top", bottom:"grass_top", drop:null, shape:"cross" }
 };
 
