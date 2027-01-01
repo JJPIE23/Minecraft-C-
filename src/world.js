@@ -133,6 +133,7 @@ export class BlockWorld {
     this.lastChunkX=Infinity;
     this.lastChunkZ=Infinity;
     try { this.edits=JSON.parse(localStorage.getItem("blockworld-world-v2")||"{}"); } catch(error) { this.edits={}; }
+    localStorage.setItem("blockworld-seed-v1",String(this.seed));
   }
 
   getBlock(x,y,z) {
@@ -285,6 +286,7 @@ export class BlockWorld {
     }
 
     // Apply saved player edits after natural terrain and decorations are generated.
+    this.tryGeode(chunk);
     for (const [key,id] of Object.entries(this.edits)) {
       const [x,y,z]=coordsOf(key);
       if (Math.floor(x/CHUNK_SIZE)===chunk.cx && Math.floor(z/CHUNK_SIZE)===chunk.cz) {
@@ -293,7 +295,6 @@ export class BlockWorld {
         if (id) this._put(x,y,z,id,chunk);
       }
     }
-    this.tryGeode(chunk);
   }
 
   tryGeode(chunk) {
@@ -454,6 +455,10 @@ export class BlockWorld {
     }
     for (const key of chunk.keys) this.blocks.delete(key);
     this.chunks.delete(chunk.key);
+    for (const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+      const neighbor=this.chunks.get(chunkKey(chunk.cx+dx,chunk.cz+dz));
+      if (neighbor) this.buildChunk(neighbor);
+    }
   }
 
   reset(seed=this.seed) {
@@ -466,6 +471,7 @@ export class BlockWorld {
     this.surfaceCache.clear();
     this.edits={};
     this.seed=Number(seed)||Math.floor(Math.random()*99999999);
+    localStorage.setItem("blockworld-seed-v1",String(this.seed));
     this.lastChunkX=Infinity;
     this.lastChunkZ=Infinity;
     localStorage.removeItem("blockworld-world-v2");
