@@ -26,7 +26,7 @@ sun.position.set(-35,60,25);
 scene.add(sun);
 
 const atlas=createBlockAtlas(THREE);
-let seed=912381;
+let seed=Number(localStorage.getItem("blockworld-seed-v1"))||912381;
 const world=new BlockWorld({THREE,scene,atlas,seed,radius:2});
 world.opaqueMaterial.side=THREE.DoubleSide;
 const inventory=new Inventory();
@@ -149,7 +149,7 @@ function updateStatus() {
     f.style.opacity=hunger>=i*2+2?1:hunger>i*2?.55:.2;
     food.appendChild(f);
   }
-  $("experience").textContent=(gameMode==="creative"?"Creative":"Survival")+" · Level "+level;
+  $("experience").textContent=(gameMode==="creative"?"Creative":"Survival")+" · Level "+Math.floor(level);
 }
 function renderInventory() {
   const grid=$("inventoryGrid");
@@ -307,10 +307,10 @@ function miningSeconds(block,tool) {
   const def=getBlock(block.id);
   if (!def||def.hardness<0) return Infinity;
   if (def.hardness===0) return .05;
-  const correct=def.tool&&tool?.tool===def.tool;
-  const effective=correct?(tool.speed||2):1;
+  const correct=!def.tool||tool?.tool===def.tool;
+  const effective=correct&&tool?.tool===def.tool?(tool.speed||2):1;
   const tierOkay=!def.tier||(tool?.tier??-1)>=def.tier;
-  const divisor=correct&&tierOkay?effective:correct?effective*.2:.2;
+  const divisor=correct&&tierOkay?effective:.2;
   return Math.max(.08,def.hardness*1.5/divisor);
 }
 function breakCurrentBlock() {
