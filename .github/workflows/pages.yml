@@ -38,6 +38,7 @@ jobs:
         run: |
           mkdir dist
           cp index.html dist/
+          cp -R src dist/src
 
       - name: Upload website
         uses: actions/upload-pages-artifact@v3
