@@ -130,6 +130,9 @@
     const cubeGeometry = new THREE.BoxGeometry(1,1,1);
     const world = new Map();
     const blockMeshes = {};
+    const scratchObject = new THREE.Object3D();
+    const scratchMatrix = new THREE.Matrix4();
+    const scene = new THREE.Scene();
     const blockTypeIds = BLOCKS.map((block) => block.id).concat(["bedrock"]);
     blockTypeIds.forEach((type) => {
       const mesh = new THREE.InstancedMesh(cubeGeometry, materialMap[type], 18000);
@@ -139,9 +142,6 @@
       scene.add(mesh);
       blockMeshes[type] = mesh;
     });
-    const scratchObject = new THREE.Object3D();
-    const scratchMatrix = new THREE.Matrix4();
-    const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x91c7e8);
     scene.fog = new THREE.Fog(0x91c7e8, 27, 75);
 
