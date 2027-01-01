@@ -126,6 +126,7 @@ export class BlockWorld {
     this.radius=radius;
     this.blocks=new Map();
     this.surfaceCache=new Map();
+    this.redstoneNodes=new Set();
     this.chunks=new Map();
     this.edits={};
     this.opaqueMaterial=new THREE.MeshLambertMaterial({map:atlas, vertexColors:true});
@@ -171,10 +172,12 @@ export class BlockWorld {
     if (!overwrite && this.blocks.has(key)) return;
     this.blocks.set(key,id);
     chunk.keys.add(key);
+    if (id.startsWith("redstone_") || id==="lever" || id==="lever_on") this.redstoneNodes.add(key);
   }
 
   _removeRaw(key,chunk) {
     this.blocks.delete(key);
+    this.redstoneNodes.delete(key);
     chunk.keys.delete(key);
   }
 
@@ -339,6 +342,11 @@ export class BlockWorld {
         this.addCross(data,x,y,z,blockTile(id,"side"),tint);
         continue;
       }
+      if (def.shape==="flat") {
+        const flatFace={name:"top",normal:[0,1,0],vertices:[[-.5,-.47,-.5],[-.5,-.47,.5],[.5,-.47,.5],[.5,-.47,-.5]]};
+        this.addFace(data,x,y,z,flatFace,blockTile(id,"top"),1,tint);
+        continue;
+      }
       for (const face of FACE_DATA) {
         const nx=x+face.normal[0], ny=y+face.normal[1], nz=z+face.normal[2];
         const neighborId=this.getBlock(nx,ny,nz);
@@ -424,11 +432,13 @@ export class BlockWorld {
     if (old===id) return false;
     if (old) {
       this.blocks.delete(blockKey);
+      this.redstoneNodes.delete(blockKey);
       chunk.keys.delete(blockKey);
     }
     if (id && BLOCKS[id]) {
       this.blocks.set(blockKey,id);
       chunk.keys.add(blockKey);
+      if (id.startsWith("redstone_") || id==="lever" || id==="lever_on") this.redstoneNodes.add(blockKey);
       this.edits[blockKey]=id;
       this.surfaceCache.delete(x+","+z);
     } else {
@@ -462,7 +472,7 @@ export class BlockWorld {
       this.scene.remove(chunk.fluidMesh);
       chunk.fluidMesh.geometry.dispose();
     }
-    for (const key of chunk.keys) this.blocks.delete(key);
+    for (const key of chunk.keys) { this.blocks.delete(key); this.redstoneNodes.delete(key); }
     this.chunks.delete(chunk.key);
     for (const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]) {
       const neighbor=this.chunks.get(chunkKey(chunk.cx+dx,chunk.cz+dz));
@@ -478,6 +488,7 @@ export class BlockWorld {
     this.chunks.clear();
     this.blocks.clear();
     this.surfaceCache.clear();
+    this.redstoneNodes.clear();
     this.edits={};
     this.seed=Number(seed)||Math.floor(Math.random()*99999999);
     localStorage.setItem("blockworld-seed-v1",String(this.seed));
