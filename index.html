@@ -17,7 +17,7 @@
     h1 { margin:9px 0 8px; color:#f4f7f3; font-size:clamp(34px,7vw,52px); line-height:1; letter-spacing:-.055em; }
     .subtitle { color:var(--muted); line-height:1.55; margin:0 0 22px; font-size:14px; }
     .actions { display:flex; flex-wrap:wrap; gap:10px; }
-    button { cursor:pointer; border:1px solid var(--line); border-radius:12px; padding:12px 17px; color:#f7faf7; background:rgba(255,255,255,.08); font:600 14px inherit; transition:transform .15s,background .15s,border-color .15s; }
+    button { cursor:pointer; border:1px solid var(--line); border-radius:12px; padding:12px 17px; color:#f7faf7; background:rgba(255,255,255,.08); font:600 14px system-ui,sans-serif; transition:transform .15s,background .15s,border-color .15s; }
     button:hover { transform:translateY(-1px); background:rgba(255,255,255,.14); border-color:rgba(255,255,255,.3); }
     button.primary { color:#142014; background:var(--accent); border-color:transparent; }
     button.primary:hover { background:#b8e58e; }
@@ -129,6 +129,18 @@
     materialMap.bedrock = new THREE.MeshStandardMaterial({ color:0x33383b, roughness:1 });
     const cubeGeometry = new THREE.BoxGeometry(1,1,1);
     const world = new Map();
+    const blockMeshes = {};
+    const blockTypeIds = BLOCKS.map((block) => block.id).concat(["bedrock"]);
+    blockTypeIds.forEach((type) => {
+      const mesh = new THREE.InstancedMesh(cubeGeometry, materialMap[type], 18000);
+      mesh.count = 0;
+      mesh.frustumCulled = false;
+      mesh.userData = { blockType:type, keys:[] };
+      scene.add(mesh);
+      blockMeshes[type] = mesh;
+    });
+    const scratchObject = new THREE.Object3D();
+    const scratchMatrix = new THREE.Matrix4();
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x91c7e8);
     scene.fog = new THREE.Fog(0x91c7e8, 27, 75);
@@ -177,12 +189,18 @@
     function addBlock(x,y,z,type, record) {
       const key = keyOf(x,y,z);
       if (world.has(key)) return false;
-      const material = materialMap[type] || materialMap.dirt;
-      const mesh = new THREE.Mesh(cubeGeometry, material);
-      mesh.position.set(x,y,z);
-      mesh.userData = { x,y,z,type };
-      scene.add(mesh);
-      world.set(key,mesh);
+      const mesh = blockMeshes[type] || blockMeshes.dirt;
+      if (mesh.count >= mesh.instanceMatrix.count) return false;
+      const instanceId = mesh.count;
+      scratchObject.position.set(x,y,z);
+      scratchObject.rotation.set(0,0,0);
+      scratchObject.scale.set(1,1,1);
+      scratchObject.updateMatrix();
+      mesh.setMatrixAt(instanceId,scratchObject.matrix);
+      mesh.count = instanceId+1;
+      mesh.userData.keys[instanceId] = key;
+      mesh.instanceMatrix.needsUpdate = true;
+      world.set(key,{x,y,z,type,mesh,instanceId});
       if (record) {
         worldEdits[key] = type;
         saveWorld();
@@ -190,13 +208,25 @@
       return true;
     }
 
-    function removeBlock(mesh, record) {
-      if (!mesh || mesh.userData.type === "bedrock") return false;
-      const p = mesh.userData;
-      scene.remove(mesh);
-      world.delete(keyOf(p.x,p.y,p.z));
+    function removeBlock(block, record) {
+      if (!block || block.type === "bedrock") return false;
+      const key = keyOf(block.x,block.y,block.z);
+      const mesh = block.mesh;
+      const lastIndex = mesh.count-1;
+      if (block.instanceId !== lastIndex) {
+        mesh.getMatrixAt(lastIndex,scratchMatrix);
+        mesh.setMatrixAt(block.instanceId,scratchMatrix);
+        const movedKey = mesh.userData.keys[lastIndex];
+        mesh.userData.keys[block.instanceId] = movedKey;
+        const movedBlock = world.get(movedKey);
+        if (movedBlock) movedBlock.instanceId = block.instanceId;
+      }
+      mesh.userData.keys.pop();
+      mesh.count = lastIndex;
+      mesh.instanceMatrix.needsUpdate = true;
+      world.delete(key);
       if (record) {
-        worldEdits[keyOf(p.x,p.y,p.z)] = null;
+        worldEdits[key] = null;
         saveWorld();
       }
       return true;
@@ -247,10 +277,16 @@
       }
 
       Object.entries(worldEdits).forEach(([key,type]) => {
-        if (type === null) return;
         const [x,y,z] = getCoords(key);
+        const existing = world.get(key);
+        if (type === null) {
+          if (existing) removeBlock(existing,false);
+          return;
+        }
+        if (existing && existing.type !== type) removeBlock(existing,false);
         if (!world.has(key)) addBlock(x,y,z,type,false);
       });
+      Object.values(blockMeshes).forEach((mesh) => { mesh.instanceMatrix.needsUpdate = true; });
     }
 
     function makeTree(x,ground,z) {
@@ -270,8 +306,12 @@
     }
 
     function clearWorld() {
-      for (const mesh of world.values()) scene.remove(mesh);
       world.clear();
+      Object.values(blockMeshes).forEach((mesh) => {
+        mesh.count = 0;
+        mesh.userData.keys.length = 0;
+        mesh.instanceMatrix.needsUpdate = true;
+      });
       for (const key of Object.keys(worldEdits)) delete worldEdits[key];
       localStorage.removeItem("blockworld-edits-v1");
       generateWorld();
@@ -330,12 +370,18 @@
       return false;
     }
 
+    let targetBlock = null;
     function updateTarget() {
       raycaster.setFromCamera(center,camera);
-      const hits = raycaster.intersectObjects(Array.from(world.values()),false);
+      const hits = raycaster.intersectObjects(Object.values(blockMeshes),false);
       target = hits.length ? hits[0] : null;
-      if (target) {
-        outline.position.copy(target.object.position);
+      targetBlock = null;
+      if (target && target.instanceId !== undefined) {
+        const hitKey = target.object.userData.keys[target.instanceId];
+        targetBlock = world.get(hitKey) || null;
+      }
+      if (targetBlock) {
+        outline.position.set(targetBlock.x,targetBlock.y,targetBlock.z);
         outline.visible = true;
       } else {
         outline.visible = false;
@@ -343,14 +389,14 @@
     }
 
     function mineBlock() {
-      if (!target || !target.object) return;
-      if (removeBlock(target.object,true)) showToast("Block mined");
+      if (!targetBlock) return;
+      if (removeBlock(targetBlock,true)) showToast("Block mined");
       updateTarget();
     }
 
     function placeBlock() {
-      if (!target || !target.object || !target.face) return;
-      const p = target.object.position;
+      if (!targetBlock || !target || !target.face) return;
+      const p = targetBlock;
       const n = target.face.normal;
       const x = Math.round(p.x+n.x);
       const y = Math.round(p.y+n.y);
@@ -453,7 +499,7 @@
       let nextFeet = camera.position.y-eyeHeight + verticalSpeed*delta;
       if (playerCollides(camera.position.x,nextFeet,camera.position.z)) {
         if (verticalSpeed<0) {
-          nextFeet = Math.floor(nextFeet-0.5)+0.5;
+          nextFeet = Math.floor(nextFeet+0.5)+0.5;
           grounded = true;
         } else {
           nextFeet = Math.ceil(nextFeet+playerHeight-0.5)-0.5-playerHeight;
