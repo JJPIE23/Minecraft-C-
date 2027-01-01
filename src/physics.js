@@ -171,7 +171,7 @@ export class PlayerPhysics {
     this.moveHorizontal("z",this.vz*dt);
     this.moveVertical(this.vy*dt);
 
-    if (this.y < -20) {
+    if (this.y < -70) {
       this.setPosition(this.x,36,this.z);
       this.onDamage(20,"void");
     }
