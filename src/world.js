@@ -165,7 +165,7 @@ export class BlockWorld {
   }
 
   _put(x,y,z,id,chunk,overwrite=true) {
-    if (y<0 || y>=WORLD_HEIGHT || !BLOCKS[id]) return;
+    if (y<WORLD_MIN_Y || y>=WORLD_HEIGHT || !BLOCKS[id]) return;
     const key=keyOf(x,y,z);
     if (!overwrite && this.blocks.has(key)) return;
     this.blocks.set(key,id);
