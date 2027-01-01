@@ -12,7 +12,6 @@ export const RECIPES = [
   { id:"redstone_wire", name:"Redstone Dust ×4", ingredients:{redstone:1}, output:{id:"redstone_wire",count:4} },
   { id:"redstone_torch", name:"Redstone Torch", ingredients:{redstone:1,stick:1}, output:{id:"redstone_torch",count:1} },
   { id:"lever", name:"Lever", ingredients:{cobblestone:1,stick:1}, output:{id:"lever",count:1} },
-  { id:"redstone_lamp", name:"Redstone Lamp", ingredients:{glowstone:1,redstone:4}, output:{id:"redstone_lamp",count:1} },
 ];
 
 export class Inventory {
