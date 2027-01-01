@@ -83,13 +83,13 @@ function terrainInfo(x,z,seed) {
 
 function isCave(x,y,z,seed,height) {
   if (y<=-58 || y>=height-2) return false;
-  const broad=fbm3(x*.036,y*.048,z*.036,seed+300,3);
-  const n1=fbm2(x*.026,z*.026,seed+340,3);
-  const n2=fbm2(x*.031+40,z*.031-20,seed+370,3);
+  const broad=valueNoise3(x*.036,y*.048,z*.036,seed+300);
+  const n1=valueNoise2(x*.026,z*.026,seed+340);
+  const n2=valueNoise2(x*.031+40,z*.031-20,seed+370);
   const cheese=broad>.70 && y>8;
   const spaghetti=Math.abs(Math.sin(x*.092+n1*7+y*.025)*Math.sin(z*.083+n2*7-y*.031))<.035;
   const noodle=Math.abs(Math.sin(x*.055+n2*5+z*.018)+Math.sin(z*.052+n1*5-y*.035))<.052;
-  const carver=Math.abs(fbm3(x*.060,y*.030,z*.060,seed+410,2)-.5)<.027;
+  const carver=Math.abs(valueNoise3(x*.060,y*.030,z*.060,seed+410)-.5)<.045;
   const ravine=Math.abs(Math.sin((x*.042+z*.009)+n1*2.4))<.018 && y<height-5 && y>9 && Math.abs(y-(height*.50+Math.sin(z*.08)*5))<14;
   return cheese || spaghetti || noodle || carver || ravine;
 }
@@ -233,7 +233,7 @@ export class BlockWorld {
             else if (y<SEA_LEVEL-1 && aquifer<.28) id="water";
             else id=null;
 
-            if (id===null && y>-20 && y<surface-5) {
+            if (id===null && y>-58 && y<surface-5) {
               if (caveRegion>.69 && info.humidity>.42 && y>18 && y<40) {
                 if (hash3(x,y,z,this.seed+749)>.992) id="glow_berries";
                 else if (hash3(x,y,z,this.seed+751)>.988) id="moss";
