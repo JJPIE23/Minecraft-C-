@@ -1,8 +1,9 @@
 import { BLOCKS, TILE_INDEX, blockTile, getBlock } from "./blocks.js";
 
 export const CHUNK_SIZE = 16;
-export const WORLD_HEIGHT = 56;
-export const SEA_LEVEL = 27;
+export const WORLD_MIN_Y = -64;
+export const WORLD_HEIGHT = 320;
+export const SEA_LEVEL = 63;
 
 const FACE_DATA = [
   { name:"side", normal:[1,0,0], shade:0.82, vertices:[[.5,-.5,-.5],[.5,.5,-.5],[.5,.5,.5],[.5,-.5,.5]] },
@@ -70,18 +71,18 @@ function terrainInfo(x,z,seed) {
   const continents=fbm2(x*.008,z*.008,seed+51,4);
   const detail=fbm2(x*.028,z*.028,seed+72,3);
   const ridge=1-Math.abs(fbm2(x*.012+13,z*.012-7,seed+91,3)*2-1);
-  const height=Math.floor(22+(continents-.45)*29+(detail-.5)*8+(ridge-.4)*5);
+  const height=Math.floor(61+(continents-.45)*29+(detail-.5)*8+(ridge-.4)*5);
   let biome="plains";
   if (temperature<.29) biome="snowy";
   else if (temperature>.67 && humidity<.38) biome="desert";
   else if (humidity>.61) biome="forest";
   else if (humidity>.52) biome="birch_forest";
   else if (temperature>.59 && humidity>.4) biome="savanna";
-  return { height:Math.max(13,Math.min(43,height)), temperature, humidity, biome };
+  return { height:Math.max(42,Math.min(86,height)), temperature, humidity, biome };
 }
 
 function isCave(x,y,z,seed,height) {
-  if (y<=5 || y>=height-2) return false;
+  if (y<=-58 || y>=height-2) return false;
   const broad=fbm3(x*.036,y*.048,z*.036,seed+300,3);
   const n1=fbm2(x*.026,z*.026,seed+340,3);
   const n2=fbm2(x*.031+40,z*.031-20,seed+370,3);
@@ -124,6 +125,7 @@ export class BlockWorld {
     this.seed=Number(seed)||912381;
     this.radius=radius;
     this.blocks=new Map();
+    this.surfaceCache=new Map();
     this.chunks=new Map();
     this.edits={};
     this.opaqueMaterial=new THREE.MeshLambertMaterial({map:atlas, vertexColors:true});
@@ -134,19 +136,22 @@ export class BlockWorld {
   }
 
   getBlock(x,y,z) {
-    if (y<0 || y>=WORLD_HEIGHT) return null;
+    if (y<WORLD_MIN_Y || y>=WORLD_HEIGHT) return null;
     return this.blocks.get(keyOf(Math.floor(x),Math.floor(y),Math.floor(z))) || null;
   }
 
   getBiome(x,z) { return terrainInfo(Math.floor(x),Math.floor(z),this.seed).biome; }
 
   getSurface(x,z) {
-    for (let y=WORLD_HEIGHT-1;y>=0;y--) {
+    const cacheKey=Math.floor(x)+","+Math.floor(z);
+    if (this.surfaceCache.has(cacheKey)) return this.surfaceCache.get(cacheKey);
+    for (let y=WORLD_HEIGHT-1;y>=WORLD_MIN_Y;y--) {
       const id=this.getBlock(x,y,z);
       const def=id&&getBlock(id);
-      if (def?.solid && id!=="leaves") return y;
+      if (def?.solid && id!=="leaves") { this.surfaceCache.set(cacheKey,y); return y; }
     }
-    return 0;
+    this.surfaceCache.set(cacheKey,WORLD_MIN_Y);
+    return WORLD_MIN_Y;
   }
 
   isSolid(x,y,z) {
@@ -214,23 +219,23 @@ export class BlockWorld {
         const x=startX+lx, z=startZ+lz;
         const info=terrainInfo(x,z,this.seed);
         const surface=info.height;
-        for (let y=0;y<=surface;y++) {
+        for (let y=WORLD_MIN_Y;y<=surface;y++) {
           let id;
-          if (y===0) id="bedrock";
+          if (y===WORLD_MIN_Y) id="bedrock";
           else if (isCave(x,y,z,this.seed,surface)) {
             const caveRegion=fbm2(x*.013,z*.013,this.seed+700,2);
             const aquifer=fbm3(x*.045,y*.055,z*.045,this.seed+730,2);
-            if (y<=6 && hash3(x,y,z,this.seed+743)>.55) id="lava";
+            if (y<=-52 && hash3(x,y,z,this.seed+743)>.55) id="lava";
             else if (y<SEA_LEVEL-1 && aquifer<.28) id="water";
             else id=null;
 
-            if (id===null && y>9 && y<surface-5) {
-              if (caveRegion>.69 && info.humidity>.42 && y>11) {
+            if (id===null && y>-20 && y<surface-5) {
+              if (caveRegion>.69 && info.humidity>.42 && y>18 && y<40) {
                 if (hash3(x,y,z,this.seed+749)>.992) id="glow_berries";
                 else if (hash3(x,y,z,this.seed+751)>.988) id="moss";
               } else if (caveRegion<.27 && hash3(x,y,z,this.seed+757)>.991) {
                 id="pointed_dripstone";
-              } else if (y<12 && hash3(x,y,z,this.seed+761)>.997) {
+              } else if (y<0 && hash3(x,y,z,this.seed+761)>.997) {
                 id="amethyst";
               }
             }
@@ -242,16 +247,16 @@ export class BlockWorld {
             if (info.biome==="desert") id="sand";
             else if (info.biome==="snowy" && y===surface-1) id="dirt";
             else id="dirt";
-          } else if (y<9) {
+          } else if (y<0) {
             id="deepslate";
           } else {
             const ore=hash3(x,y,z,this.seed+801);
-            if (y<18 && ore<.0032) id="diamond_ore";
-            else if (y<23 && ore<.006) id="redstone_ore";
-            else if (y<30 && ore<.009) id="gold_ore";
-            else if (y<35 && ore<.014) id="lapis_ore";
-            else if (ore<.026) id="iron_ore";
-            else if (ore<.040) id="copper_ore";
+            if (y< -20 && ore<.0032) id="diamond_ore";
+            else if (y<16 && ore<.006) id="redstone_ore";
+            else if (y<32 && ore<.009) id="gold_ore";
+            else if (y<40 && ore<.014) id="lapis_ore";
+            else if (y<55 && ore<.026) id="iron_ore";
+            else if (y<60 && ore<.040) id="copper_ore";
             else if (ore<.058) id="coal_ore";
             else if (hash3(x,y,z,this.seed+802)>.997) id="tuff";
             else id="stone";
@@ -398,7 +403,7 @@ export class BlockWorld {
 
   setBlock(x,y,z,id) {
     x=Math.floor(x); y=Math.floor(y); z=Math.floor(z);
-    if (y<0 || y>=WORLD_HEIGHT) return false;
+    if (y<WORLD_MIN_Y || y>=WORLD_HEIGHT) return false;
     const cx=Math.floor(x/CHUNK_SIZE),cz=Math.floor(z/CHUNK_SIZE);
     const key=chunkKey(cx,cz);
     if (!this.chunks.has(key)) this.loadAround(x,z);
@@ -415,8 +420,10 @@ export class BlockWorld {
       this.blocks.set(blockKey,id);
       chunk.keys.add(blockKey);
       this.edits[blockKey]=id;
+      this.surfaceCache.delete(x+","+z);
     } else {
       this.edits[blockKey]=null;
+      this.surfaceCache.delete(x+","+z);
     }
     try { localStorage.setItem("blockworld-world-v2",JSON.stringify(this.edits)); } catch(error) {}
     this.rebuildAt(x,z);
@@ -456,6 +463,7 @@ export class BlockWorld {
     }
     this.chunks.clear();
     this.blocks.clear();
+    this.surfaceCache.clear();
     this.edits={};
     this.seed=Number(seed)||Math.floor(Math.random()*99999999);
     this.lastChunkX=Infinity;
