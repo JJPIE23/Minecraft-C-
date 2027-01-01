@@ -7,8 +7,8 @@ export const RECIPES = [
   { id:"wooden_pickaxe", name:"Wooden Pickaxe", ingredients:{planks:3,stick:2}, output:{id:"wooden_pickaxe",count:1} },
   { id:"wooden_axe", name:"Wooden Axe", ingredients:{planks:3,stick:2}, output:{id:"wooden_axe",count:1} },
   { id:"wooden_shovel", name:"Wooden Shovel", ingredients:{planks:1,stick:2}, output:{id:"wooden_shovel",count:1} },
+  { id:"stone_pickaxe", name:"Stone Pickaxe", ingredients:{cobblestone:3,stick:2}, output:{id:"stone_pickaxe",count:1} },
   { id:"torch", name:"Torches ×4", ingredients:{coal:1,stick:1}, output:{id:"torch",count:4} },
-  { id:"bread", name:"Bread", ingredients:{wheat:3}, output:{id:"bread",count:1} }
 ];
 
 export class Inventory {
