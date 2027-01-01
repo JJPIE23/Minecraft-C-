@@ -236,7 +236,12 @@ export class BlockWorld {
                 else if (hash3(x,y,z,this.seed+751)>.988) id="moss";
               } else if (caveRegion<.27 && hash3(x,y,z,this.seed+757)>.991) {
                 id="pointed_dripstone";
-              } else if (y<0 && hash3(x,y,z,this.seed+761)>.997) {
+              } else if (y<0 && caveRegion>.32 && caveRegion<.55) {
+                const deepRoll=hash3(x,y,z,this.seed+761);
+                if (deepRoll>.9995) id="sculk_shrieker";
+                else if (deepRoll>.996) id="sculk_sensor";
+                else if (deepRoll>.965) id="sculk";
+              } else if (y<0 && hash3(x,y,z,this.seed+762)>.997) {
                 id="amethyst";
               }
             }
