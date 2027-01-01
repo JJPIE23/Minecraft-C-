@@ -151,7 +151,7 @@ export const BLOCKS = {
   iron_ore: { id:"iron_ore", name:"Iron Ore", hardness:3, tool:"pickaxe", tier:1, solid:true, occludes:true, top:"iron_ore", side:"iron_ore", bottom:"iron_ore", drop:"raw_iron" },
   copper_ore: { id:"copper_ore", name:"Copper Ore", hardness:3, tool:"pickaxe", tier:1, solid:true, occludes:true, top:"copper_ore", side:"copper_ore", bottom:"copper_ore", drop:"raw_copper" },
   gold_ore: { id:"gold_ore", name:"Gold Ore", hardness:3, tool:"pickaxe", tier:2, solid:true, occludes:true, top:"gold_ore", side:"gold_ore", bottom:"gold_ore", drop:"raw_gold" },
-  redstone_ore: { id:"redstone_ore", name:"Redstone Ore", hardness:3, tool:"pickaxe", tier:2, solid:true, occludes:true, top:"redstone_ore", side:"redstone_ore", bottom:"redstone_ore", drop:"redstone" },
+  redstone_ore: { id:"redstone_ore", name:"Redstone Ore", hardness:3, tool:"pickaxe", tier:1, solid:true, occludes:true, top:"redstone_ore", side:"redstone_ore", bottom:"redstone_ore", drop:"redstone" },
   diamond_ore: { id:"diamond_ore", name:"Diamond Ore", hardness:3, tool:"pickaxe", tier:2, solid:true, occludes:true, top:"diamond_ore", side:"diamond_ore", bottom:"diamond_ore", drop:"diamond" },
   lapis_ore: { id:"lapis_ore", name:"Lapis Lazuli Ore", hardness:3, tool:"pickaxe", tier:1, solid:true, occludes:true, top:"lapis_ore", side:"lapis_ore", bottom:"lapis_ore", drop:"lapis_lazuli" },
   deepslate: { id:"deepslate", name:"Deepslate", hardness:3, tool:"pickaxe", tier:1, solid:true, occludes:true, top:"deepslate", side:"deepslate", bottom:"deepslate", drop:"cobbled_deepslate" },
