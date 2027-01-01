@@ -16,7 +16,7 @@ const TILE_COLORS = {
   tuff:"#777c73", calcite:"#d8d9d1", mud:"#55483d", rooted_dirt:"#76533c",
   pumpkin:"#d77c25", melon:"#659342", cactus:"#4e8540", snow_grass:"#e8eceb",
   red_mushroom:"#b94c45", brown_mushroom:"#8b6542", torch:"#e7a742",
-  berry:"#9e3447", dripstone_tip:"#9d735b", amethyst_block:"#8060a8", sculk:"#174c50", sculk_sensor:"#2c7274", sculk_shrieker:"#263d49"
+  berry:"#9e3447", dripstone_tip:"#9d735b", amethyst_block:"#8060a8", sculk:"#174c50", sculk_sensor:"#2c7274", sculk_shrieker:"#263d49", redstone_dust:"#6f2928", redstone_bright:"#e14f3a", lever:"#8a714f", lamp_off:"#71644a", lamp_on:"#efc66c"
 };
 
 const TILE_NAMES = Object.keys(TILE_COLORS);
@@ -181,6 +181,13 @@ export const BLOCKS = {
   sculk: { id:"sculk", name:"Sculk", hardness:0.2, tool:"hoe", solid:true, occludes:true, top:"sculk", side:"sculk", bottom:"sculk", drop:"sculk" },
   sculk_sensor: { id:"sculk_sensor", name:"Sculk Sensor", hardness:1.5, tool:"hoe", solid:true, occludes:true, top:"sculk_sensor", side:"sculk_sensor", bottom:"sculk", drop:"sculk_sensor" },
   sculk_shrieker: { id:"sculk_shrieker", name:"Sculk Shrieker", hardness:3, tool:"hoe", solid:true, occludes:true, top:"sculk_shrieker", side:"sculk_shrieker", bottom:"sculk", drop:"sculk_shrieker" },
+  redstone_wire: { id:"redstone_wire", name:"Redstone Dust", hardness:0, tool:null, solid:false, occludes:false, top:"redstone_dust", side:"redstone_dust", bottom:"redstone_dust", drop:"redstone", shape:"flat" },
+  redstone_wire_on: { id:"redstone_wire_on", name:"Powered Redstone Dust", hardness:0, tool:null, solid:false, occludes:false, top:"redstone_bright", side:"redstone_bright", bottom:"redstone_bright", drop:"redstone", shape:"flat" },
+  redstone_torch: { id:"redstone_torch", name:"Redstone Torch", hardness:0, tool:null, solid:false, occludes:false, top:"torch", side:"torch", bottom:"torch", drop:"redstone_torch", shape:"cross", emissive:0xff9b45 },
+  lever: { id:"lever", name:"Lever", hardness:0.5, tool:"pickaxe", solid:false, occludes:false, top:"lever", side:"lever", bottom:"lever", drop:"lever", shape:"cross" },
+  lever_on: { id:"lever_on", name:"Lever (On)", hardness:0.5, tool:"pickaxe", solid:false, occludes:false, top:"lever", side:"lever", bottom:"lever", drop:"lever", shape:"cross" },
+  redstone_lamp: { id:"redstone_lamp", name:"Redstone Lamp", hardness:0.3, tool:null, solid:true, occludes:true, top:"lamp_off", side:"lamp_off", bottom:"lamp_off", drop:"redstone_lamp" },
+  redstone_lamp_on: { id:"redstone_lamp_on", name:"Powered Redstone Lamp", hardness:0.3, tool:null, solid:true, occludes:true, top:"lamp_on", side:"lamp_on", bottom:"lamp_on", drop:"redstone_lamp" },
   grass_plant: { id:"grass_plant", name:"Grass", hardness:0, tool:null, solid:false, occludes:false, top:"grass_top", side:"grass_top", bottom:"grass_top", drop:null, shape:"cross" }
 };
 
