@@ -43,6 +43,49 @@ const outline=new THREE.LineSegments(
 );
 outline.visible=false;
 scene.add(outline);
+
+const heldGroup=new THREE.Group();
+const heldArmMaterial=new THREE.MeshLambertMaterial({color:0xb98d73});
+const heldItemMaterial=new THREE.MeshLambertMaterial({color:0x8aaf57});
+const heldToolMaterial=new THREE.MeshLambertMaterial({color:0x9a805b});
+const heldArm=new THREE.Mesh(new THREE.BoxGeometry(.19,.24,.40),heldArmMaterial);
+heldArm.position.set(-.12,-.19,.15);
+heldGroup.add(heldArm);
+const heldBlock=new THREE.Mesh(new THREE.BoxGeometry(.25,.25,.25),heldItemMaterial);
+heldBlock.position.set(.08,-.12,-.03);
+heldGroup.add(heldBlock);
+const heldHandle=new THREE.Mesh(new THREE.BoxGeometry(.055,.37,.055),heldToolMaterial);
+heldHandle.position.set(.11,-.12,-.04);
+heldHandle.rotation.z=-.28;
+heldGroup.add(heldHandle);
+const heldHead=new THREE.Mesh(new THREE.BoxGeometry(.27,.075,.09),heldItemMaterial);
+heldHead.position.set(.04,.03,-.03);
+heldHead.rotation.z=-.25;
+heldGroup.add(heldHead);
+const heldFood=new THREE.Mesh(new THREE.BoxGeometry(.20,.14,.25),heldItemMaterial);
+heldFood.position.set(.10,-.06,-.08);
+heldGroup.add(heldFood);
+heldGroup.visible=false;
+scene.add(heldGroup);
+
+function updateHeldView() {
+  const visible=locked&&!inventoryOpen&&!gameOver;
+  heldGroup.visible=visible;
+  if (!visible) return;
+  const offset=new THREE.Vector3(.42,-.37,-.70).applyQuaternion(camera.quaternion);
+  heldGroup.position.copy(camera.position).add(offset);
+  heldGroup.quaternion.copy(camera.quaternion);
+  const stack=inventory.getSelected();
+  const item=stack?getItem(stack.id):null;
+  const block=stack?getBlock(stack.id):null;
+  heldItemMaterial.color.set(item?.color||"#8aaf57");
+  heldArm.visible=true;
+  heldBlock.visible=!!block&&!item?.tool&&!item?.food;
+  heldHandle.visible=!!item?.tool;
+  heldHead.visible=!!item?.tool;
+  heldFood.visible=!!item?.food;
+  if (item?.tool) heldToolMaterial.color.set(item.color||"#9a805b");
+}
 const raycaster=new THREE.Raycaster();
 raycaster.far=5.2;
 const center=new THREE.Vector2(0,0);
@@ -494,6 +537,7 @@ function updateMining(dt) {
 let last=performance.now(),accumulator=0,targetTimer=0,skyTimer=0;
 function animate(now) {
   requestAnimationFrame(animate);
+  updateHeldView();
   const frameDelta=Math.min((now-last)/1000,.1);
   last=now;
   frames++;fpsTimer+=frameDelta;
