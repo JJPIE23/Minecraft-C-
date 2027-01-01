@@ -138,7 +138,7 @@ export function createBlockAtlas(THREE) {
 export const BLOCKS = {
   grass: { id:"grass", name:"Grass Block", hardness:0.6, tool:null, solid:true, occludes:true, top:"grass_top", side:"grass_side", bottom:"dirt", drop:"dirt" },
   dirt: { id:"dirt", name:"Dirt", hardness:0.5, tool:"shovel", solid:true, occludes:true, top:"dirt", side:"dirt", bottom:"dirt", drop:"dirt" },
-  stone: { id:"stone", name:"Stone", hardness:1.5, tool:"pickaxe", tier:1, solid:true, occludes:true, top:"stone", side:"stone", bottom:"stone", drop:"cobblestone" },
+  stone: { id:"stone", name:"Stone", hardness:1.5, tool:"pickaxe", tier:0, solid:true, occludes:true, top:"stone", side:"stone", bottom:"stone", drop:"cobblestone" },
   cobblestone: { id:"cobblestone", name:"Cobblestone", hardness:2, tool:"pickaxe", solid:true, occludes:true, top:"cobble", side:"cobble", bottom:"cobble", drop:"cobblestone" },
   bedrock: { id:"bedrock", name:"Bedrock", hardness:-1, tool:null, solid:true, occludes:true, top:"bedrock", side:"bedrock", bottom:"bedrock", drop:null },
   sand: { id:"sand", name:"Sand", hardness:0.5, tool:"shovel", solid:true, occludes:true, top:"sand", side:"sand", bottom:"sand", drop:"sand", gravity:true },
@@ -147,7 +147,7 @@ export const BLOCKS = {
   log: { id:"log", name:"Oak Log", hardness:2, tool:"axe", solid:true, occludes:true, top:"log_top", side:"log_side", bottom:"log_top", drop:"log" },
   leaves: { id:"leaves", name:"Oak Leaves", hardness:0.2, tool:"hoe", solid:true, occludes:false, top:"leaves", side:"leaves", bottom:"leaves", drop:"leaves", translucent:true },
   planks: { id:"planks", name:"Oak Planks", hardness:2, tool:"axe", solid:true, occludes:true, top:"planks", side:"planks", bottom:"planks", drop:"planks" },
-  coal_ore: { id:"coal_ore", name:"Coal Ore", hardness:3, tool:"pickaxe", tier:1, solid:true, occludes:true, top:"coal_ore", side:"coal_ore", bottom:"coal_ore", drop:"coal" },
+  coal_ore: { id:"coal_ore", name:"Coal Ore", hardness:3, tool:"pickaxe", tier:0, solid:true, occludes:true, top:"coal_ore", side:"coal_ore", bottom:"coal_ore", drop:"coal" },
   iron_ore: { id:"iron_ore", name:"Iron Ore", hardness:3, tool:"pickaxe", tier:1, solid:true, occludes:true, top:"iron_ore", side:"iron_ore", bottom:"iron_ore", drop:"raw_iron" },
   copper_ore: { id:"copper_ore", name:"Copper Ore", hardness:3, tool:"pickaxe", tier:1, solid:true, occludes:true, top:"copper_ore", side:"copper_ore", bottom:"copper_ore", drop:"raw_copper" },
   gold_ore: { id:"gold_ore", name:"Gold Ore", hardness:3, tool:"pickaxe", tier:2, solid:true, occludes:true, top:"gold_ore", side:"gold_ore", bottom:"gold_ore", drop:"raw_gold" },
@@ -200,6 +200,12 @@ export const ITEMS = {
   wooden_axe: { name:"Wooden Axe", stack:1, color:"#b78b59", tool:"axe", tier:0, speed:2, durability:59 },
   wooden_shovel: { name:"Wooden Shovel", stack:1, color:"#b78b59", tool:"shovel", tier:0, speed:2, durability:59 },
   torch: { name:"Torch", stack:64, color:"#e7ad55" },
+  raw_pork: { name:"Raw Porkchop", stack:64, color:"#cf8d83" },
+  cooked_pork: { name:"Cooked Porkchop", stack:64, color:"#a75d3e", food:8 },
+  wool: { name:"White Wool", stack:64, color:"#e2e0d6" },
+  rotten_flesh: { name:"Rotten Flesh", stack:64, color:"#795b42", food:4 },
+  wheat: { name:"Wheat", stack:64, color:"#d6b94f" },
+  cobbled_deepslate: { name:"Cobbled Deepslate", stack:64, color:"#454a50" },
   ...Object.fromEntries(Object.entries(BLOCKS).filter(([id, def]) => def.drop || def.solid).map(([id, def]) => [id, { name:def.name, stack:64, color:TILE_COLORS[def.side] || "#888888" }]))
 };
 
