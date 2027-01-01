@@ -2,550 +2,73 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#18251e">
-  <title>Blockworld — Browser Voxel Sandbox</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <meta name="theme-color" content="#17231d">
+  <title>Blockworld — Voxel Sandbox</title>
   <style>
-    :root { color-scheme: dark; --panel: rgba(20,28,25,.92); --line: rgba(255,255,255,.13); --muted:#b8c4bd; --accent:#a7d879; }
-    * { box-sizing:border-box; }
-    html,body { width:100%; height:100%; margin:0; overflow:hidden; background:#101a1e; font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
-    body { user-select:none; }
-    #game { position:fixed; inset:0; display:block; width:100%; height:100%; outline:none; }
-    .screen { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; padding:22px; background:linear-gradient(180deg,rgba(9,17,17,.30),rgba(7,13,12,.76)); z-index:5; }
-    .panel { width:min(510px,100%); padding:30px; border:1px solid var(--line); border-radius:22px; background:var(--panel); box-shadow:0 24px 80px rgba(0,0,0,.35); backdrop-filter:blur(16px); }
-    .eyebrow { color:var(--accent); font-size:11px; font-weight:800; letter-spacing:.18em; text-transform:uppercase; }
-    h1 { margin:9px 0 8px; color:#f4f7f3; font-size:clamp(34px,7vw,52px); line-height:1; letter-spacing:-.055em; }
-    .subtitle { color:var(--muted); line-height:1.55; margin:0 0 22px; font-size:14px; }
-    .actions { display:flex; flex-wrap:wrap; gap:10px; }
-    button { cursor:pointer; border:1px solid var(--line); border-radius:12px; padding:12px 17px; color:#f7faf7; background:rgba(255,255,255,.08); font:600 14px system-ui,sans-serif; transition:transform .15s,background .15s,border-color .15s; }
-    button:hover { transform:translateY(-1px); background:rgba(255,255,255,.14); border-color:rgba(255,255,255,.3); }
-    button.primary { color:#142014; background:var(--accent); border-color:transparent; }
-    button.primary:hover { background:#b8e58e; }
-    .controls { display:grid; grid-template-columns:1fr 1fr; gap:9px 18px; margin-top:22px; padding-top:18px; border-top:1px solid var(--line); }
-    .control { display:flex; justify-content:space-between; gap:12px; color:var(--muted); font-size:12px; }
-    kbd { min-width:28px; padding:3px 6px; border:1px solid rgba(255,255,255,.2); border-radius:6px; text-align:center; color:#eef4ef; background:rgba(255,255,255,.08); font:600 11px ui-monospace,monospace; }
-    .hidden { display:none !important; }
-    #hud { position:fixed; inset:0; z-index:2; pointer-events:none; }
-    #crosshair { position:absolute; left:50%; top:50%; width:18px; height:18px; transform:translate(-50%,-50%); }
-    #crosshair:before,#crosshair:after { content:""; position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); background:#fff; box-shadow:0 1px 3px #000; border-radius:2px; }
-    #crosshair:before { width:2px; height:18px; } #crosshair:after { width:18px; height:2px; }
-    #topbar { position:absolute; top:18px; left:18px; right:18px; display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
-    .chip { padding:9px 12px; border:1px solid var(--line); border-radius:11px; color:#f1f5f1; background:rgba(12,20,18,.54); font-size:12px; text-shadow:0 1px 2px #000; backdrop-filter:blur(8px); }
-    #stats { color:#edf3ed; line-height:1.55; }
-    #blockname { position:absolute; left:50%; bottom:98px; transform:translateX(-50%); padding:6px 11px; border-radius:8px; color:#fff; background:rgba(0,0,0,.45); font-size:12px; white-space:nowrap; }
-    #hotbar { position:absolute; left:50%; bottom:22px; transform:translateX(-50%); display:flex; gap:5px; padding:7px; border:1px solid rgba(255,255,255,.2); border-radius:13px; background:rgba(12,18,17,.76); box-shadow:0 8px 30px rgba(0,0,0,.3); backdrop-filter:blur(10px); }
-    .slot { position:relative; width:52px; height:52px; display:flex; justify-content:center; align-items:center; border:1px solid rgba(255,255,255,.13); border-radius:8px; background:rgba(255,255,255,.045); padding:0; }
-    .slot.selected { outline:2px solid #f6f8f0; outline-offset:1px; background:rgba(255,255,255,.14); }
-    .swatch { width:25px; height:25px; border:2px solid rgba(0,0,0,.24); border-top-color:rgba(255,255,255,.25); border-left-color:rgba(255,255,255,.18); box-shadow:2px 3px 0 rgba(0,0,0,.22); image-rendering:pixelated; }
-    .slot small { position:absolute; top:3px; left:5px; color:rgba(255,255,255,.76); font:10px ui-monospace,monospace; }
-    #toast { position:absolute; left:50%; top:76px; transform:translateX(-50%); padding:9px 13px; border-radius:9px; background:rgba(10,17,15,.82); color:#fff; font-size:12px; opacity:0; transition:opacity .2s; }
-    #toast.show { opacity:1; }
-    #footerhint { position:absolute; right:18px; bottom:25px; color:rgba(255,255,255,.72); font-size:11px; text-shadow:0 1px 3px #000; }
-    @media(max-width:560px) {
-      .panel { padding:22px; } .controls { grid-template-columns:1fr; }
-      .slot { width:40px; height:45px; } .swatch { width:21px; height:21px; }
-      #hotbar { gap:3px; padding:5px; bottom:12px; } #blockname { bottom:72px; }
-      #footerhint { display:none; } #topbar { top:10px; left:10px; right:10px; }
-    }
+    :root{color-scheme:dark;--panel:rgba(17,25,22,.94);--line:rgba(255,255,255,.13);--muted:#abb9b0;--accent:#a8d47a;--text:#f3f5f0}
+    *{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#101a20;color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}body{user-select:none;-webkit-user-select:none}
+    button,input{font:inherit}button{color:var(--text);cursor:pointer;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.075);padding:10px 14px;transition:background .15s,border-color .15s,transform .15s}button:hover{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.28);transform:translateY(-1px)}button.primary{background:var(--accent);color:#182215;border-color:transparent;font-weight:800}button.primary:hover{background:#bce792}button:disabled{opacity:.35;cursor:not-allowed;transform:none}
+    #game{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}.hidden{display:none!important}
+    .screen{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(180deg,rgba(7,13,13,.34),rgba(6,11,10,.78))}
+    .panel{width:min(620px,100%);padding:28px;border-radius:22px;border:1px solid var(--line);background:var(--panel);box-shadow:0 28px 90px rgba(0,0,0,.4);backdrop-filter:blur(16px)}
+    .eyebrow{color:var(--accent);font-size:10px;font-weight:900;letter-spacing:.19em;text-transform:uppercase}h1{margin:9px 0 8px;font-size:clamp(38px,8vw,62px);line-height:.97;letter-spacing:-.06em}h2{margin:0;font-size:22px;letter-spacing:-.035em}p{color:var(--muted);font-size:13px;line-height:1.6}
+    .menu-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}.menu-meta{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.pill{padding:7px 10px;border:1px solid var(--line);border-radius:9px;color:#dce6dd;font-size:11px;background:rgba(255,255,255,.04)}
+    .menu-help{display:grid;grid-template-columns:1fr 1fr;gap:9px 18px;margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}.control{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:11px}kbd{min-width:30px;padding:3px 6px;border:1px solid rgba(255,255,255,.2);border-radius:6px;text-align:center;color:#f1f6f0;background:rgba(255,255,255,.07);font:600 10px ui-monospace,monospace}
+    #seedInput{width:150px;padding:9px 10px;border:1px solid var(--line);border-radius:9px;color:var(--text);background:#101915;outline:none}
+    #hud{position:fixed;inset:0;z-index:3;pointer-events:none}.hud-chip{padding:8px 11px;border:1px solid rgba(255,255,255,.16);border-radius:10px;background:rgba(13,20,17,.62);color:#f1f5ef;font-size:11px;text-shadow:0 1px 2px #000;backdrop-filter:blur(8px)}
+    #topbar{position:absolute;left:16px;right:16px;top:15px;display:flex;align-items:flex-start;justify-content:space-between;gap:10px}#brand{font-weight:900;letter-spacing:.12em}#worldInfo{text-align:right;line-height:1.55}
+    #status{position:absolute;left:17px;top:62px;display:flex;flex-direction:column;gap:5px}.barrow{display:flex;align-items:center;gap:4px;min-height:17px}.heart,.food{color:#e85b59;text-shadow:0 1px 2px #000;font-size:16px;letter-spacing:-2px}.food{color:#dba35c}
+    #crosshair{position:absolute;left:50%;top:50%;width:18px;height:18px;transform:translate(-50%,-50%)}#crosshair:before,#crosshair:after{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;box-shadow:0 1px 3px #000;border-radius:2px}#crosshair:before{width:2px;height:18px}#crosshair:after{width:18px;height:2px}
+    #targetName{position:absolute;left:50%;bottom:106px;transform:translateX(-50%);padding:6px 10px;background:rgba(0,0,0,.44);border-radius:7px;font-size:11px;white-space:nowrap;text-shadow:0 1px 2px #000}
+    #mineTrack{position:absolute;left:50%;top:calc(50% + 17px);transform:translateX(-50%);width:90px;height:4px;border-radius:4px;background:rgba(0,0,0,.55);overflow:hidden}#mineFill{width:0%;height:100%;background:#e9e6b9}
+    #hotbar{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:4px;padding:6px;border:1px solid rgba(255,255,255,.2);border-radius:12px;background:rgba(10,16,14,.76);box-shadow:0 8px 28px rgba(0,0,0,.32);backdrop-filter:blur(10px)}
+    .slot{position:relative;width:48px;height:48px;display:flex;align-items:center;justify-content:center;padding:0;border-radius:7px;border:1px solid rgba(255,255,255,.13);background:rgba(255,255,255,.035)}.slot.selected{outline:2px solid #f4f4df;outline-offset:1px;background:rgba(255,255,255,.16)}.slot .swatch{width:24px;height:24px;border:1px solid rgba(0,0,0,.25);box-shadow:2px 3px 0 rgba(0,0,0,.2);image-rendering:pixelated}.slot .slot-number{position:absolute;left:4px;top:2px;color:rgba(255,255,255,.7);font:9px ui-monospace,monospace}.slot .count{position:absolute;right:3px;bottom:1px;color:white;font:11px ui-monospace,monospace;text-shadow:1px 1px #000}.slot .durability{position:absolute;left:4px;right:4px;bottom:2px;height:3px;background:#242424}.slot .durability span{display:block;height:100%;background:#9cce68}
+    #toast{position:absolute;top:104px;left:50%;transform:translateX(-50%);padding:8px 12px;border-radius:8px;color:#fff;background:rgba(10,16,14,.82);font-size:11px;opacity:0;transition:opacity .18s}#toast.show{opacity:1}
+    #debug{position:absolute;left:14px;bottom:90px;max-width:350px;padding:9px 11px;border-radius:8px;background:rgba(0,0,0,.48);color:#e4f2e2;font:10px/1.55 ui-monospace,monospace;white-space:pre}#footer{position:absolute;right:17px;bottom:25px;color:rgba(255,255,255,.72);font-size:10px;text-shadow:0 1px 3px #000}
+    .dialog-screen{position:fixed;inset:0;z-index:12;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(4,8,7,.56)}.dialog{width:min(850px,100%);max-height:min(720px,92vh);overflow:auto;padding:22px;border:1px solid var(--line);border-radius:18px;background:var(--panel);box-shadow:0 24px 90px rgba(0,0,0,.45)}
+    .dialog-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}.inventory-layout{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(230px,.8fr);gap:18px}.section-label{margin:10px 0 8px;color:#b4c5b8;font-size:10px;font-weight:800;letter-spacing:.13em;text-transform:uppercase}#inventoryGrid{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:5px}#inventoryGrid .slot{width:100%;height:auto;aspect-ratio:1}#recipeList{display:grid;gap:7px}.recipe{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.035);font-size:11px}.recipe button{padding:7px 9px;font-size:10px}.dialog-note{color:#93a49a;font-size:10px;line-height:1.5}#gameOverScreen{z-index:15}
+    @media(max-width:650px){.panel{padding:21px}.menu-help{grid-template-columns:1fr}.inventory-layout{grid-template-columns:1fr}#hotbar{bottom:10px;gap:2px;padding:4px}#hotbar .slot{width:37px;height:42px}#hotbar .slot .swatch{width:19px;height:19px}#targetName{bottom:77px}#status{top:58px}#footer{display:none}}
   </style>
-  <script type="importmap">
-    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
-  </script>
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
 </head>
 <body>
   <canvas id="game"></canvas>
-
   <div id="startScreen" class="screen">
     <section class="panel">
-      <div class="eyebrow">A tiny browser voxel sandbox</div>
-      <h1>Blockworld</h1>
-      <p class="subtitle">Explore a block-built landscape, dig into the ground, and build whatever you can imagine. This is an original Minecraft-inspired browser game.</p>
-      <div class="actions">
-        <button id="playButton" class="primary">Play world</button>
-        <button id="resetButton">Reset world</button>
-      </div>
-      <div class="controls">
-        <div class="control"><span>Move</span><kbd>W A S D</kbd></div>
-        <div class="control"><span>Look</span><kbd>Mouse</kbd></div>
-        <div class="control"><span>Jump</span><kbd>Space</kbd></div>
-        <div class="control"><span>Break block</span><kbd>Left click</kbd></div>
-        <div class="control"><span>Place block</span><kbd>Right click</kbd></div>
-        <div class="control"><span>Choose block</span><kbd>1–7 / Wheel</kbd></div>
-        <div class="control"><span>Run</span><kbd>Shift</kbd></div>
-        <div class="control"><span>Pause</span><kbd>Esc</kbd></div>
+      <div class="eyebrow">Original voxel survival sandbox</div><h1>Blockworld</h1>
+      <p>Explore a chunk-built world with procedural biomes, underground cave systems, mining, crafting, physics, and mobs. Inspired by Java Edition mechanics, with original code and generated textures.</p>
+      <div class="menu-meta"><span class="pill">20 TPS simulation</span><span class="pill">Chunk terrain</span><span class="pill">Caves & aquifers</span><span class="pill">Survival mode</span></div>
+      <div class="menu-actions"><button id="playButton" class="primary">Create / enter world</button><button id="resetButton">New world</button></div>
+      <div style="display:flex;align-items:center;gap:9px;margin-top:15px;flex-wrap:wrap"><label for="seedInput" style="font-size:11px;color:var(--muted)">World seed</label><input id="seedInput" value="912381" inputmode="numeric" aria-label="World seed"></div>
+      <div class="menu-help">
+        <div class="control"><span>Move / Look</span><kbd>W A S D / Mouse</kbd></div><div class="control"><span>Jump / Sneak</span><kbd>Space / Shift</kbd></div>
+        <div class="control"><span>Mine / Attack</span><kbd>Hold Left Click</kbd></div><div class="control"><span>Place / Eat</span><kbd>Right Click</kbd></div>
+        <div class="control"><span>Hotbar</span><kbd>1–9 / Wheel</kbd></div><div class="control"><span>Inventory / Craft</span><kbd>E</kbd></div>
+        <div class="control"><span>Drop item / Debug</span><kbd>Q / F3</kbd></div><div class="control"><span>Pause</span><kbd>Esc</kbd></div>
       </div>
     </section>
   </div>
-
   <div id="pauseScreen" class="screen hidden">
-    <section class="panel">
-      <div class="eyebrow">World paused</div>
-      <h1>Take a break.</h1>
-      <p class="subtitle">Your changes are saved in this browser automatically.</p>
-      <div class="actions">
-        <button id="resumeButton" class="primary">Resume game</button>
-        <button id="pauseResetButton">Reset world</button>
+    <section class="panel"><div class="eyebrow">World paused</div><h1 style="font-size:42px">Paused</h1><p>Your world edits and inventory are saved in this browser.</p>
+      <div class="menu-actions"><button id="resumeButton" class="primary">Resume</button><button id="pauseInventoryButton">Inventory</button><button id="pauseNewButton">New world</button><button id="titleButton">Title screen</button></div>
+    </section>
+  </div>
+  <div id="inventoryScreen" class="dialog-screen hidden">
+    <section class="dialog">
+      <div class="dialog-head"><div><div class="eyebrow">Player inventory</div><h2>Inventory & crafting</h2></div><button id="closeInventory">Close <kbd>E</kbd></button></div>
+      <div class="inventory-layout">
+        <div><div class="section-label">Items · 36 slots</div><div id="inventoryGrid"></div><p class="dialog-note">Click a storage slot to swap it with your selected hotbar slot. Your hotbar is the first row.</p></div>
+        <div><div class="section-label">Quick recipes</div><div id="recipeList"></div><p class="dialog-note">Recipes use items in your inventory. A crafting table and full 3×3 recipe grid are planned for a later engine pass.</p></div>
       </div>
     </section>
   </div>
-
+  <div id="gameOverScreen" class="screen hidden"><section class="panel"><div class="eyebrow">You died</div><h1 style="font-size:48px">Game over</h1><p>Your items remain in your inventory in this prototype. Respawn at the world spawn.</p><div class="menu-actions"><button id="respawnButton" class="primary">Respawn</button><button id="gameOverTitle">Title screen</button></div></section></div>
   <div id="hud" class="hidden">
-    <div id="crosshair"></div>
-    <div id="topbar">
-      <div class="chip">BLOCKWORLD <span style="color:#a7d879">●</span></div>
-      <div id="stats" class="chip">X 0 · Y 0 · Z 0</div>
-    </div>
-    <div id="toast"></div>
-    <div id="blockname">Grass</div>
-    <div id="hotbar"></div>
-    <div id="footerhint">Esc to pause</div>
+    <div id="topbar"><div class="hud-chip" id="brand">BLOCKWORLD <span style="color:var(--accent)">●</span></div><div class="hud-chip" id="worldInfo">Plains · X 0 Y 0 Z 0<br>Day 1 · 06:00</div></div>
+    <div id="status"><div class="barrow" id="health"></div><div class="barrow" id="hunger"></div><div class="hud-chip" id="experience" style="display:inline-block">Survival · Level 0</div></div>
+    <div id="crosshair"></div><div id="mineTrack"><div id="mineFill"></div></div><div id="targetName">Grass Block</div><div id="hotbar"></div><div id="toast"></div><div id="debug" class="hidden"></div><div id="footer">E inventory · Esc pause</div>
   </div>
-
-  <script type="module">
-    import * as THREE from "three";
-
-    const canvas = document.getElementById("game");
-    const startScreen = document.getElementById("startScreen");
-    const pauseScreen = document.getElementById("pauseScreen");
-    const hud = document.getElementById("hud");
-    const hotbar = document.getElementById("hotbar");
-    const blockname = document.getElementById("blockname");
-    const stats = document.getElementById("stats");
-    const toast = document.getElementById("toast");
-
-    const BLOCKS = [
-      { id:"grass", name:"Grass", color:0x69a844 },
-      { id:"dirt", name:"Dirt", color:0x8a5a36 },
-      { id:"stone", name:"Stone", color:0x858b8c },
-      { id:"wood", name:"Wood", color:0x93683c },
-      { id:"leaves", name:"Leaves", color:0x3f813d },
-      { id:"sand", name:"Sand", color:0xd8c27e },
-      { id:"planks", name:"Planks", color:0xb98750 }
-    ];
-    const materialMap = {};
-    BLOCKS.forEach((b) => {
-      materialMap[b.id] = new THREE.MeshStandardMaterial({ color:b.color, roughness:1 });
-    });
-    materialMap.bedrock = new THREE.MeshStandardMaterial({ color:0x33383b, roughness:1 });
-    const cubeGeometry = new THREE.BoxGeometry(1,1,1);
-    const world = new Map();
-    const blockMeshes = {};
-    const scratchObject = new THREE.Object3D();
-    const scratchMatrix = new THREE.Matrix4();
-    const scene = new THREE.Scene();
-    const blockTypeIds = BLOCKS.map((block) => block.id).concat(["bedrock"]);
-    blockTypeIds.forEach((type) => {
-      const mesh = new THREE.InstancedMesh(cubeGeometry, materialMap[type], 18000);
-      mesh.count = 0;
-      mesh.frustumCulled = false;
-      mesh.userData = { blockType:type, keys:[] };
-      scene.add(mesh);
-      blockMeshes[type] = mesh;
-    });
-    scene.background = new THREE.Color(0x91c7e8);
-    scene.fog = new THREE.Fog(0x91c7e8, 27, 75);
-
-    const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 130);
-    camera.rotation.order = "YXZ";
-    camera.position.set(0, 8, 8);
-
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, powerPreference:"high-performance" });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-
-    scene.add(new THREE.HemisphereLight(0xd9edff, 0x596047, 2.0));
-    const sun = new THREE.DirectionalLight(0xfff2d8, 2.1);
-    sun.position.set(-25, 45, 22);
-    scene.add(sun);
-
-    const raycaster = new THREE.Raycaster();
-    raycaster.far = 6;
-    const center = new THREE.Vector2(0,0);
-    const outline = new THREE.LineSegments(
-      new THREE.EdgesGeometry(new THREE.BoxGeometry(1.025,1.025,1.025)),
-      new THREE.LineBasicMaterial({ color:0xfff2a6, depthTest:true })
-    );
-    outline.visible = false;
-    outline.renderOrder = 3;
-    scene.add(outline);
-
-    const keyOf = (x,y,z) => x + "," + y + "," + z;
-    const getCoords = (k) => k.split(",").map(Number);
-    const worldEdits = {};
-    let target = null;
-    let selected = 0;
-    let locked = false;
-    let started = false;
-    let yaw = 0;
-    let pitch = 0;
-    let verticalSpeed = 0;
-    let grounded = false;
-    const keys = Object.create(null);
-    const eyeHeight = 1.62;
-    const playerHeight = 1.8;
-    const playerRadius = 0.29;
-
-    function addBlock(x,y,z,type, record) {
-      const key = keyOf(x,y,z);
-      if (world.has(key)) return false;
-      const mesh = blockMeshes[type] || blockMeshes.dirt;
-      if (mesh.count >= mesh.instanceMatrix.count) return false;
-      const instanceId = mesh.count;
-      scratchObject.position.set(x,y,z);
-      scratchObject.rotation.set(0,0,0);
-      scratchObject.scale.set(1,1,1);
-      scratchObject.updateMatrix();
-      mesh.setMatrixAt(instanceId,scratchObject.matrix);
-      mesh.count = instanceId+1;
-      mesh.userData.keys[instanceId] = key;
-      mesh.instanceMatrix.needsUpdate = true;
-      world.set(key,{x,y,z,type,mesh,instanceId});
-      if (record) {
-        worldEdits[key] = type;
-        saveWorld();
-      }
-      return true;
-    }
-
-    function removeBlock(block, record) {
-      if (!block || block.type === "bedrock") return false;
-      const key = keyOf(block.x,block.y,block.z);
-      const mesh = block.mesh;
-      const lastIndex = mesh.count-1;
-      if (block.instanceId !== lastIndex) {
-        mesh.getMatrixAt(lastIndex,scratchMatrix);
-        mesh.setMatrixAt(block.instanceId,scratchMatrix);
-        const movedKey = mesh.userData.keys[lastIndex];
-        mesh.userData.keys[block.instanceId] = movedKey;
-        const movedBlock = world.get(movedKey);
-        if (movedBlock) movedBlock.instanceId = block.instanceId;
-      }
-      mesh.userData.keys.pop();
-      mesh.count = lastIndex;
-      mesh.instanceMatrix.needsUpdate = true;
-      world.delete(key);
-      if (record) {
-        worldEdits[key] = null;
-        saveWorld();
-      }
-      return true;
-    }
-
-    function saveWorld() {
-      try { localStorage.setItem("blockworld-edits-v1", JSON.stringify(worldEdits)); }
-      catch (error) { showToast("Could not save changes in this browser"); }
-    }
-
-    function terrainHeight(x,z) {
-      const value = 3
-        + Math.sin(x*0.22)*1.25
-        + Math.cos(z*0.18)*1.15
-        + Math.sin((x+z)*0.12)*0.8
-        + Math.cos((x-z)*0.10)*0.45;
-      return Math.max(1, Math.min(6, Math.floor(value)));
-    }
-
-    function random01(x,z) {
-      const n = Math.sin(x*127.1 + z*311.7) * 43758.5453;
-      return n - Math.floor(n);
-    }
-
-    function generateWorld() {
-      Object.keys(worldEdits).forEach((key) => delete worldEdits[key]);
-      try {
-        const saved = JSON.parse(localStorage.getItem("blockworld-edits-v1") || "{}");
-        Object.assign(worldEdits, saved);
-      } catch (error) {}
-
-      for (let x=-22; x<=22; x++) {
-        for (let z=-22; z<=22; z++) {
-          const h = terrainHeight(x,z);
-          for (let y=0; y<=h; y++) {
-            const type = y===0 ? "bedrock" : (y===h ? "grass" : (y>=h-2 ? "dirt" : "stone"));
-            const key = keyOf(x,y,z);
-            if (Object.prototype.hasOwnProperty.call(worldEdits,key)) {
-              if (worldEdits[key] !== null) addBlock(x,y,z,worldEdits[key],false);
-            } else {
-              addBlock(x,y,z,type,false);
-            }
-          }
-          if (Math.abs(x)>3 || Math.abs(z)>3) {
-            if (random01(x,z)>0.986 && h>2) makeTree(x,h,z);
-          }
-        }
-      }
-
-      Object.entries(worldEdits).forEach(([key,type]) => {
-        const [x,y,z] = getCoords(key);
-        const existing = world.get(key);
-        if (type === null) {
-          if (existing) removeBlock(existing,false);
-          return;
-        }
-        if (existing && existing.type !== type) removeBlock(existing,false);
-        if (!world.has(key)) addBlock(x,y,z,type,false);
-      });
-      Object.values(blockMeshes).forEach((mesh) => { mesh.instanceMatrix.needsUpdate = true; });
-    }
-
-    function makeTree(x,ground,z) {
-      const trunk = 3 + Math.floor(random01(x+41,z-13)*2);
-      for (let y=1; y<=trunk; y++) addBlock(x,ground+y,z,"wood",false);
-      const top = ground+trunk;
-      for (let dx=-2; dx<=2; dx++) {
-        for (let dz=-2; dz<=2; dz++) {
-          for (let dy=-1; dy<=2; dy++) {
-            const distance = Math.abs(dx)+Math.abs(dz)+Math.max(0,dy)*0.7;
-            if (distance<=3.2 && !(dx===0 && dz===0 && dy<1)) {
-              addBlock(x+dx,top+dy,z+dz,"leaves",false);
-            }
-          }
-        }
-      }
-    }
-
-    function clearWorld() {
-      world.clear();
-      Object.values(blockMeshes).forEach((mesh) => {
-        mesh.count = 0;
-        mesh.userData.keys.length = 0;
-        mesh.instanceMatrix.needsUpdate = true;
-      });
-      for (const key of Object.keys(worldEdits)) delete worldEdits[key];
-      localStorage.removeItem("blockworld-edits-v1");
-      generateWorld();
-      const h = terrainHeight(0,0);
-      camera.position.set(0,h+0.5+eyeHeight,7);
-      yaw = 0;
-      pitch = 0;
-      camera.rotation.set(pitch,yaw,0,"YXZ");
-      verticalSpeed = 0;
-      showToast("Fresh world generated");
-    }
-
-    function buildHotbar() {
-      hotbar.innerHTML = "";
-      BLOCKS.forEach((block,index) => {
-        const button = document.createElement("button");
-        button.className = "slot" + (index===selected ? " selected" : "");
-        button.title = (index+1) + " — " + block.name;
-        button.innerHTML = '<small>'+(index+1)+'</small><span class="swatch" style="background:#'+block.color.toString(16).padStart(6,"0")+'"></span>';
-        button.addEventListener("click", () => selectBlock(index));
-        hotbar.appendChild(button);
-      });
-      blockname.textContent = BLOCKS[selected].name;
-    }
-
-    function selectBlock(index) {
-      selected = (index + BLOCKS.length) % BLOCKS.length;
-      buildHotbar();
-    }
-
-    let toastTimer = 0;
-    function showToast(message) {
-      toast.textContent = message;
-      toast.classList.add("show");
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => toast.classList.remove("show"), 1500);
-    }
-
-    function playerCollides(px,feet,pz) {
-      const minX = Math.floor(px-playerRadius-0.5);
-      const maxX = Math.ceil(px+playerRadius+0.5);
-      const minY = Math.floor(feet-0.5);
-      const maxY = Math.ceil(feet+playerHeight+0.5);
-      const minZ = Math.floor(pz-playerRadius-0.5);
-      const maxZ = Math.ceil(pz+playerRadius+0.5);
-      for (let x=minX; x<=maxX; x++) {
-        for (let y=minY; y<=maxY; y++) {
-          for (let z=minZ; z<=maxZ; z++) {
-            if (!world.has(keyOf(x,y,z))) continue;
-            if (px+playerRadius>x-0.5 && px-playerRadius<x+0.5 &&
-                feet+playerHeight>y-0.5 && feet<y+0.5 &&
-                pz+playerRadius>z-0.5 && pz-playerRadius<z+0.5) return true;
-          }
-        }
-      }
-      return false;
-    }
-
-    let targetBlock = null;
-    function updateTarget() {
-      raycaster.setFromCamera(center,camera);
-      const hits = raycaster.intersectObjects(Object.values(blockMeshes),false);
-      target = hits.length ? hits[0] : null;
-      targetBlock = null;
-      if (target && target.instanceId !== undefined) {
-        const hitKey = target.object.userData.keys[target.instanceId];
-        targetBlock = world.get(hitKey) || null;
-      }
-      if (targetBlock) {
-        outline.position.set(targetBlock.x,targetBlock.y,targetBlock.z);
-        outline.visible = true;
-      } else {
-        outline.visible = false;
-      }
-    }
-
-    function mineBlock() {
-      if (!targetBlock) return;
-      if (removeBlock(targetBlock,true)) showToast("Block mined");
-      updateTarget();
-    }
-
-    function placeBlock() {
-      if (!targetBlock || !target || !target.face) return;
-      const p = targetBlock;
-      const n = target.face.normal;
-      const x = Math.round(p.x+n.x);
-      const y = Math.round(p.y+n.y);
-      const z = Math.round(p.z+n.z);
-      const feet = camera.position.y-eyeHeight;
-      if (playerCollides(x, y-0.5, z) ||
-          (Math.abs(camera.position.x-x)<0.8 && Math.abs(camera.position.z-z)<0.8 &&
-           y+0.5>feet && y-0.5<feet+playerHeight)) {
-        showToast("Can't place a block inside yourself");
-        return;
-      }
-      if (addBlock(x,y,z,BLOCKS[selected].id,true)) showToast(BLOCKS[selected].name+" placed");
-    }
-
-    function enterWorld() {
-      started = true;
-      startScreen.classList.add("hidden");
-      pauseScreen.classList.add("hidden");
-      hud.classList.remove("hidden");
-      canvas.requestPointerLock();
-    }
-
-    document.getElementById("playButton").addEventListener("click",enterWorld);
-    document.getElementById("resumeButton").addEventListener("click",enterWorld);
-    document.getElementById("resetButton").addEventListener("click",() => {
-      clearWorld();
-      showToast("World reset");
-    });
-    document.getElementById("pauseResetButton").addEventListener("click",() => {
-      clearWorld();
-      pauseScreen.classList.add("hidden");
-      startScreen.classList.remove("hidden");
-      hud.classList.add("hidden");
-      started = false;
-    });
-
-    document.addEventListener("pointerlockchange",() => {
-      locked = document.pointerLockElement === canvas;
-      if (!locked && started) {
-        pauseScreen.classList.remove("hidden");
-      } else if (locked) {
-        pauseScreen.classList.add("hidden");
-      }
-    });
-
-    document.addEventListener("mousemove",(event) => {
-      if (!locked) return;
-      yaw -= event.movementX*0.0022;
-      pitch -= event.movementY*0.0022;
-      pitch = Math.max(-Math.PI/2+0.02,Math.min(Math.PI/2-0.02,pitch));
-      camera.rotation.set(pitch,yaw,0,"YXZ");
-    });
-
-    document.addEventListener("keydown",(event) => {
-      keys[event.code] = true;
-      if (["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(event.code)) event.preventDefault();
-      if (event.code.startsWith("Digit")) {
-        const number = Number(event.code.slice(5));
-        if (number>=1 && number<=7) selectBlock(number-1);
-      }
-      if (event.code==="Space" && grounded && locked) {
-        verticalSpeed = 8.3;
-        grounded = false;
-      }
-    });
-    document.addEventListener("keyup",(event) => { keys[event.code] = false; });
-    window.addEventListener("blur",() => { Object.keys(keys).forEach((key) => keys[key]=false); });
-
-    canvas.addEventListener("mousedown",(event) => {
-      if (!locked) return;
-      if (event.button===0) mineBlock();
-      if (event.button===2) placeBlock();
-    });
-    canvas.addEventListener("contextmenu",(event) => event.preventDefault());
-    window.addEventListener("wheel",(event) => {
-      if (!locked) return;
-      selectBlock(selected + (event.deltaY>0 ? 1 : -1));
-    },{passive:true});
-
-    function movePlayer(delta) {
-      const speed = (keys.ShiftLeft || keys.ShiftRight) ? 7.2 : 4.7;
-      let forward = 0;
-      let side = 0;
-      if (keys.KeyW || keys.ArrowUp) forward += 1;
-      if (keys.KeyS || keys.ArrowDown) forward -= 1;
-      if (keys.KeyD || keys.ArrowRight) side += 1;
-      if (keys.KeyA || keys.ArrowLeft) side -= 1;
-      const length = Math.hypot(forward,side) || 1;
-      forward /= length;
-      side /= length;
-      const dx = (Math.sin(yaw)*forward + Math.cos(yaw)*side) * speed * delta;
-      const dz = (-Math.cos(yaw)*forward + Math.sin(yaw)*side) * speed * delta;
-      const feet = camera.position.y-eyeHeight;
-      const nextX = camera.position.x+dx;
-      if (!playerCollides(nextX,feet,camera.position.z)) camera.position.x = nextX;
-      const nextZ = camera.position.z+dz;
-      if (!playerCollides(camera.position.x,feet,nextZ)) camera.position.z = nextZ;
-
-      verticalSpeed -= 22*delta;
-      let nextFeet = camera.position.y-eyeHeight + verticalSpeed*delta;
-      if (playerCollides(camera.position.x,nextFeet,camera.position.z)) {
-        if (verticalSpeed<0) {
-          nextFeet = Math.floor(nextFeet+0.5)+0.5;
-          grounded = true;
-        } else {
-          nextFeet = Math.ceil(nextFeet+playerHeight-0.5)-0.5-playerHeight;
-        }
-        verticalSpeed = 0;
-      } else {
-        grounded = false;
-      }
-      camera.position.y = nextFeet+eyeHeight;
-      if (camera.position.y< -10) {
-        const h = terrainHeight(Math.round(camera.position.x),Math.round(camera.position.z));
-        camera.position.y = h+0.5+eyeHeight;
-        verticalSpeed = 0;
-      }
-    }
-
-    let last = performance.now();
-    let targetTimer = 0;
-    function animate(now) {
-      requestAnimationFrame(animate);
-      const delta = Math.min((now-last)/1000,0.05);
-      last = now;
-      if (locked) {
-        movePlayer(delta);
-        targetTimer += delta;
-        if (targetTimer>0.08) {
-          updateTarget();
-          targetTimer = 0;
-        }
-        stats.textContent = "X "+Math.floor(camera.position.x)+" · Y "+Math.floor(camera.position.y-eyeHeight)+" · Z "+Math.floor(camera.position.z);
-      }
-      renderer.render(scene,camera);
-    }
-
-    window.addEventListener("resize",() => {
-      camera.aspect = window.innerWidth/window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth,window.innerHeight);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1,2));
-    });
-
-    generateWorld();
-    const spawnHeight = terrainHeight(0,7);
-    camera.position.set(0,spawnHeight+0.5+eyeHeight,7);
-    buildHotbar();
-    requestAnimationFrame(animate);
-  </script>
+  <script type="module" src="./src/main.js"></script>
 </body>
 </html>
