@@ -265,7 +265,11 @@ export class BlockWorld {
           if (id) this._put(x,y,z,id,chunk);
         }
 
-        if (info.biome==="forest" || info.biome==="birch_forest") {
+        if (surface<SEA_LEVEL) {
+          for (let waterY=surface+1;waterY<=SEA_LEVEL;waterY++) this._put(x,waterY,z,"water",chunk);
+        }
+
+        if (surface>SEA_LEVEL+1 && (info.biome==="forest" || info.biome==="birch_forest")) {
           if (lx>2 && lx<13 && lz>2 && lz<13 && hash2(x,z,this.seed+901)>.982) {
             const ground=surface+(info.biome==="snowy"?1:0);
             const trunk=4+Math.floor(hash2(x,z,this.seed+902)*2);
@@ -276,10 +280,10 @@ export class BlockWorld {
               }
             }
           }
-        } else if (info.biome==="desert" && lx>2 && lx<13 && lz>2 && lz<13 && hash2(x,z,this.seed+911)>.993) {
+        } else if (surface>SEA_LEVEL+1 && info.biome==="desert" && lx>2 && lx<13 && lz>2 && lz<13 && hash2(x,z,this.seed+911)>.993) {
           this._put(x,surface+1,z,"cactus",chunk);
           this._put(x,surface+2,z,"cactus",chunk);
-        } else if ((info.biome==="plains" || info.biome==="savanna") && hash2(x,z,this.seed+913)>.976) {
+        } else if (surface>SEA_LEVEL+1 && (info.biome==="plains" || info.biome==="savanna") && hash2(x,z,this.seed+913)>.976) {
           this._put(x,surface+1,z,"grass_plant",chunk);
         }
       }
