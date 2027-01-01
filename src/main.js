@@ -124,6 +124,7 @@ function createMobs() {
   mobs.spawnInitial(physics);
 }
 world.loadAround(0,0);
+$("seedInput").value=String(seed);
 redstone=new RedstoneSystem(world);
 createPlayer();
 createMobs();
@@ -256,6 +257,7 @@ function returnToTitle() {
 }
 function resetWorld(newSeed) {
   seed=Number(newSeed)||Math.floor(Math.random()*999999999);
+  $("seedInput").value=String(seed);
   world.reset(seed);
   redstone=new RedstoneSystem(world);
   inventory.reset();
